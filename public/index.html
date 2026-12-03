@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>ORANGEX AI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand">🧡 ORANGEX AI</div>
+    <div class="subtitle">دستیار هوشمند تو</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>سلام! به ORANGEX AI خوش آمدی</h1>
+      <p>سؤالت را بنویس یا عکسی از تمرینت بفرست.</p>
+    </section>
+
+    <section id="chat" class="chat" aria-live="polite">
+      <div class="message assistant">سلام! چطور می‌تونم کمکت کنم؟ 🧡</div>
+    </section>
+
+    <div id="status" class="status" role="status"></div>
+    <form id="composer" class="composer">
+      <label class="photo-button" for="image">📷 عکس</label>
+      <input id="image" type="file" accept="image/jpeg,image/png,image/webp">
+      <textarea id="prompt" rows="1" maxlength="4000" placeholder="پیامت رو بنویس..." aria-label="پیام"></textarea>
+      <button id="send" type="submit">ارسال</button>
+    </form>
+    <div class="bottom">
+      <button id="clear" class="clear" type="button">گفت‌وگوی جدید</button>
+      <span>ORANGEX AI</span>
+    </div>
+    <p class="notice">این دستیار از API استفاده می‌کند. پاسخ‌ها ممکن است اشتباه باشند؛ اطلاعات حساس ارسال نکن.</p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
