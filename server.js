@@ -1,78 +1,58 @@
-require("dotenv").config();
 
 const express = require("express");
-const OpenAI = require("openai");
 
 const app = express();
-const port = process.env.PORT || 3000;
 
-app.use(express.json({ limit: "7mb" }));
+app.use(express.json({ limit: "10mb" }));
 app.use(express.static("public"));
-
-const apiKey = process.env.OPENAI_API_KEY;
-const client = apiKey ? new OpenAI({ apiKey }) : null;
 
 app.post("/api/chat", async (req, res) => {
   try {
-    if (!client) {
-      return res.status(503).json({
-        error: "کلید OpenAI تنظیم نشده است. راهنمای README را بخوان."
+    if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+      console.log("Cloudflare environment variables are missing");
+      return res.status(500).json({ error: "Cloudflare settings are missing" });
+    }
+
+    if (!req.body.messages) {
+      console.log("Messages are missing from request");
+      return res.status(400).json({ error: "Messages are missing" });
+    }
+
+    const response = await fetch(
+      `https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/ai/run/@cf/zai-org/glm-4.7-flash`,
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          messages: req.body.messages
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      console.log("Cloudflare status:", response.status);
+      console.log("Cloudflare errors:", JSON.stringify(data.errors));
+      return res.status(500).json({
+        error: "Cloudflare API error",
+        details: data.errors
       });
     }
 
-    const messages = req.body.messages;
-    if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12) {
-      return res.status(400).json({ error: "تعداد پیام‌ها معتبر نیست." });
-    }
+    res.json(data.result);
 
-    const input = messages.map((item) => {
-      if (!item || typeof item.text !== "string") {
-        throw new Error("ساختار پیام معتبر نیست.");
-      }
-
-      if (item.role === "assistant") {
-        return { role: "assistant", content: item.text.slice(0, 4000) };
-      }
-
-      if (item.role !== "user") {
-        throw new Error("نقش پیام معتبر نیست.");
-      }
-
-      const content = [{
-        type: "input_text",
-        text: item.text.slice(0, 4000)
-      }];
-
-      if (item.image !== undefined) {
-        if (
-          typeof item.image !== "string" ||
-          !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(item.image)
-        ) {
-          throw new Error("فرمت عکس معتبر نیست.");
-        }
-
-        content.push({
-          type: "input_image",
-          image_url: item.image
-        });
-      }
-
-      return { role: "user", content };
-    });
-
-    const result = await client.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      instructions: "تو دستیار ORANGEX AI هستی. به فارسی ساده، دقیق و دوستانه پاسخ بده. اگر کاربر عکس فرستاد، محتوای قابل مشاهده آن را بررسی کن و به درخواست او پاسخ بده. اگر پاسخ را نمی‌دانی، صادقانه بگو.",
-      input
-    });
-
-    res.json({ answer: result.output_text || "پاسخی دریافت نشد." });
   } catch (error) {
-    console.error("Chat API error:", error.message);
-    res.status(500).json({ error: "در پاسخ‌گویی مشکلی پیش آمد. تنظیمات سرور را بررسی کن." });
+    console.log("Server error:", error.message);
+    res.status(500).json({ error: "Server error" });
   }
 });
 
-app.listen(port, "0.0.0.0", () => {
-  console.log(`ORANGEX AI is running at http://localhost:${port}`);
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log("ORANGEX AI is running");
 });
